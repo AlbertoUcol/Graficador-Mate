@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Editor de Sucesiones</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0d1117;
+      color: #e6edf3;
+      display: flex;
+      justify-content: center;
+      padding: 20px;
+    }
+    .container {
+      display: flex;
+      gap: 20px;
+      background: #161b22;
+      padding: 20px;
+      border-radius: 10px;
+    }
+    .panel {
+      flex: 1;
+    }
+    input, button, select {
+      width: 100%;
+      margin: 8px 0;
+      padding: 8px;
+      border-radius: 5px;
+      border: none;
+    }
+    button {
+      cursor: pointer;
+      background: #238636;
+      color: white;
+    }
+    button:hover {
+      background: #2ea043;
+    }
+    canvas {
+      background: #fff;
+      border-radius: 10px;
+    }
+    .result {
+      background: #0d1117;
+      border: 1px solid #30363d;
+      border-radius: 5px;
+      padding: 10px;
+      margin-top: 10px;
+      height: 120px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="panel">
+      <h2>Editor de sucesiones</h2>
+      <label>Fórmula (usar n):</label>
+      <input id="formula" placeholder="Ej: n^2 - 3*n + 2" value="n^2 - 3*n + 2">
+
+      <label>Índice inicial:</label>
+      <input type="number" id="startIndex" value="0">
+
+      <label>N (cuántos elementos generar):</label>
+      <input type="number" id="N" value="20">
+
+      <label>Elementos visibles en la gráfica:</label>
+      <input type="number" id="visible" value="10">
+
+      <label>Zoom (factor):</label>
+      <input type="range" id="zoom" min="1" max="10" step="1" value="1">
+
+      <button onclick="generar()">Generar</button>
+      <button onclick="limpiar()">Limpiar</button>
+
+      <div class="result" id="resultado"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Gráfica cartesiana</h2>
+      <canvas id="grafica" width="400" height="400"></canvas>
+    </div>
+  </div>
+
+  <script>
+    let chart;
+
+    function evaluarFormula(expr, n) {
+      let f = expr.replace(/\^/g, "**");
+      return Function("n", "with(Math){ return " + f + "}")(n);
+    }
+
+    function generar() {
+      const formula = document.getElementById("formula").value;
+      const start = parseInt(document.getElementById("startIndex").value);
+      const N = parseInt(document.getElementById("N").value);
+      const visible = parseInt(document.getElementById("visible").value);
+      const zoom = parseInt(document.getElementById("zoom").value);
+
+      let datos = [];
+      let etiquetas = [];
+
+      for (let i = 0; i < N; i++) {
+        let n = start + i;
+        try {
+          let val = evaluarFormula(formula, n);
+          datos.push(val);
+          etiquetas.push(n);
+        } catch (err) {
+          alert("Error en la fórmula: " + err.message);
+          return;
+        }
+      }
+
+      document.getElementById("resultado").textContent = datos.join(", ");
+
+      if (chart) chart.destroy();
+
+      const ctx = document.getElementById("grafica").getContext("2d");
+      chart = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: etiquetas.slice(0, visible),
+          datasets: [{
+            label: "aₙ",
+            data: datos.slice(0, visible),
+            borderColor: "#1f6feb",
+            backgroundColor: "#58a6ff",
+            pointRadius: 5,
+            pointHoverRadius: 7,
+            fill: false
+          }]
+        },
+        options: {
+          responsive: false,
+          scales: {
+            x: { ticks: { color: "#000" }},
+            y: { 
+              ticks: { color: "#000" },
+              min: Math.min(...datos) / zoom,
+              max: Math.max(...datos) / zoom * zoom
+            }
+          }
+        }
+      });
+    }
+
+    function limpiar() {
+      document.getElementById("resultado").textContent = "";
+      if (chart) chart.destroy();
+    }
+  </script>
+</body>
+</html>
